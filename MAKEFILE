@@ -1,0 +1,327 @@
+# Makefile for building NASM using Microsoft Visual C++ and NMAKE.
+
+top_srcdir	= .
+srcdir		= .
+objdir          = .
+VPATH		= .
+
+CFLAGS		= /Gz /MD /W3 /Gy /D "NDEBUG" /D "_WIN32" /D "_CONSOLE" /D "_MBCS" /Zc:wchar_t- /GS- /Oxs /GF
+LINKFLAGS	= /DEBUG /OPT:REF /OPT:ICF /OPT:NOWIN98 /MACHINE:IX86
+
+CC		= cl
+AR		= link -lib
+LD		= link
+BUILD_CFLAGS	= $(CFLAGS)
+INTERNAL_CFLAGS = /I$(srcdir) \
+		/I$(srcdir)/include \
+		/I$(srcdir)/x86 \
+		/I$(srcdir)/asm \
+		/I$(srcdir)/disasm \
+		/I$(srcdir)/output
+ALL_CFLAGS	= $(BUILD_CFLAGS) $(INTERNAL_CFLAGS)
+LDFLAGS		= $(LINKFLAGS) /SUBSYSTEM:CONSOLE /VERSION:4.0 /RELEASE /NODEFAULTLIB
+ARFLAGS		= /NODEFAULTLIB
+LIBS		= kernel32.lib msvcrt.lib
+RC              = rc
+HHC             = -hhc
+RCFLAGS         = /DWIN32 /I$(srcdir)/doc /DNDEBUG /r
+
+PERL		= perl
+PERLFLAGS	= -I$(srcdir)/perllib -I$(srcdir)
+RUNPERL         = $(PERL) $(PERLFLAGS)
+MKDIR           = mkdir
+CP		= cp
+RM_F		= -del /f
+LN_S		= copy
+
+# Binary suffixes
+O               = obj
+A		= lib
+X               = .exe
+.SUFFIXES: $(X) .$(A) .$(O) .c .i .s .1 .man
+
+.c.obj:
+	$(CC) /c $(ALL_CFLAGS) /Fo$@ $<
+
+.rc.res:
+	$(RC) $(RCFLAGS) $*.rc
+
+#-- Begin File Lists --#
+# Edit in Makefile.in, not here!
+NASM =	asm\nasm.$(O)
+NDISASM = disasm\ndisasm.$(O)
+
+LIBOBJ = stdlib\strlcpy.$(O) stdlib\strnlen.$(O) stdlib\strrchrnul.$(O) \
+	\
+	nasmlib\ver.$(O) \
+	nasmlib\alloc.$(O) nasmlib\asprintf.$(O) nasmlib\errfile.$(O) \
+	nasmlib\crc32.$(O) nasmlib\crc64.$(O) nasmlib\md5c.$(O) \
+	nasmlib\string.$(O) nasmlib\nctype.$(O) \
+	nasmlib\file.$(O) nasmlib\mmap.$(O) nasmlib\ilog2.$(O) \
+	nasmlib\realpath.$(O) nasmlib\path.$(O) \
+	nasmlib\filename.$(O) nasmlib\rlimit.$(O) \
+	nasmlib\readnum.$(O) nasmlib\numstr.$(O) \
+	nasmlib\zerobuf.$(O) nasmlib\bsi.$(O) \
+	nasmlib\rbtree.$(O) nasmlib\hashtbl.$(O) \
+	nasmlib\raa.$(O) nasmlib\saa.$(O) \
+	nasmlib\strlist.$(O) \
+	nasmlib\perfhash.$(O) nasmlib\badenum.$(O) \
+	\
+	common\common.$(O) \
+	\
+	x86\insnsa.$(O) x86\insnsb.$(O) x86\insnsd.$(O) x86\insnsn.$(O) \
+	x86\regs.$(O) x86\regvals.$(O) x86\regflags.$(O) x86\regdis.$(O) \
+	x86\disp8.$(O) x86\iflag.$(O) \
+	\
+	asm\error.$(O) asm\warnings.$(O) \
+	asm\floats.$(O) \
+	asm\directiv.$(O) asm\directbl.$(O) \
+	asm\pragma.$(O) \
+	asm\assemble.$(O) asm\labels.$(O) asm\parser.$(O) \
+	asm\preproc.$(O) asm\quote.$(O) asm\pptok.$(O) \
+	asm\listing.$(O) asm\eval.$(O) asm\exprlib.$(O) asm\exprdump.$(O) \
+	asm\stdscan.$(O) \
+	asm\strfunc.$(O) asm\tokhash.$(O) \
+	asm\segalloc.$(O) \
+	asm\rdstrnum.$(O) \
+	asm\srcfile.$(O) \
+	macros\macros.$(O) \
+	\
+	output\outform.$(O) output\outlib.$(O) output\legacy.$(O) \
+	output\nulldbg.$(O) output\nullout.$(O) \
+	output\outbin.$(O) output\outaout.$(O) output\outcoff.$(O) \
+	output\outelf.$(O) \
+	output\outobj.$(O) output\outas86.$(O) \
+	output\outdbg.$(O) output\outieee.$(O) output\outmacho.$(O) \
+	output\codeview.$(O) \
+	\
+	disasm\disasm.$(O) disasm\sync.$(O)
+
+SUBDIRS  = stdlib nasmlib output asm disasm x86 common macros
+DEPDIRS  = . include config x86 $(SUBDIRS)
+#-- End File Lists --#
+
+NASMLIB = libnasm.$(A)
+
+all: nasm$(X) ndisasm$(X) html
+
+nasm$(X): $(NASM) $(NASMLIB) nasm32.res
+	$(LD) $(LDFLAGS) /base:0x39000000 \
+	/OUT:nasm.exe $(NASMLIB) nasm32.res $(LIBS) $(NASM)
+
+ndisasm$(X): $(NDISASM) $(NASMLIB) ndsm32.res
+	$(LD) $(LDFLAGS) /base:0x39200000 \
+	/OUT:ndisasm.exe $(NASMLIB) ndsm32.res $(LIBS) $(NDISASM)
+
+$(NASMLIB): $(LIBOBJ)
+	$(AR) $(ARFLAGS) /OUT:$@ $**
+
+#-- Begin Generated File Rules --#
+# Edit in Makefile.in, not here!
+
+# These source files are automagically generated from data files using
+# Perl scripts. They're distributed, though, so it isn't necessary to
+# have Perl just to recompile NASM from the distribution.
+
+# Perl-generated source files
+PERLREQ = config\unconfig.h \
+	x86\insnsb.c x86\insnsa.c x86\insnsd.c x86\insnsi.h x86\insnsn.c \
+	x86\regs.c x86\regs.h x86\regflags.c x86\regdis.c x86\regdis.h \
+	x86\regvals.c asm\tokhash.c asm\tokens.h asm\pptok.h asm\pptok.c \
+	x86\iflag.c x86\iflaggen.h \
+	macros\macros.c \
+	asm\pptok.ph asm\directbl.c asm\directiv.h \
+	asm\warnings.c include\warnings.h doc\warnings.src \
+	doc\version.src doc\inslist.src \
+	version.h version.mac version.mak nsis\version.nsh
+
+INSDEP = x86\insns.dat x86\insns.pl x86\insns-iflags.ph x86\iflags.ph
+
+config\unconfig.h: config\config.h.in autoconf\unconfig.pl
+	$(RUNPERL) $(srcdir)\autoconf\unconfig.pl \
+		'$(srcdir)' config\config.h.in config\unconfig.h
+
+x86\iflag.c: $(INSDEP)
+	$(RUNPERL) $(srcdir)\x86\insns.pl -fc \
+		$(srcdir)\x86\insns.dat x86\iflag.c
+x86\iflaggen.h: $(INSDEP)
+	$(RUNPERL) $(srcdir)\x86\insns.pl -fh \
+		$(srcdir)\x86\insns.dat x86\iflaggen.h
+x86\insnsb.c: $(INSDEP)
+	$(RUNPERL) $(srcdir)\x86\insns.pl -b \
+		$(srcdir)\x86\insns.dat x86\insnsb.c
+x86\insnsa.c: $(INSDEP)
+	$(RUNPERL) $(srcdir)\x86\insns.pl -a \
+		$(srcdir)\x86\insns.dat x86\insnsa.c
+x86\insnsd.c: $(INSDEP)
+	$(RUNPERL) $(srcdir)\x86\insns.pl -d \
+		$(srcdir)\x86\insns.dat x86\insnsd.c
+x86\insnsi.h: $(INSDEP)
+	$(RUNPERL) $(srcdir)\x86\insns.pl -i \
+		$(srcdir)\x86\insns.dat x86\insnsi.h
+x86\insnsn.c: $(INSDEP)
+	$(RUNPERL) $(srcdir)\x86\insns.pl -n \
+		$(srcdir)\x86\insns.dat x86\insnsn.c
+
+# These files contains all the standard macros that are derived from
+# the version number.
+version.h: version version.pl
+	$(RUNPERL) $(srcdir)\version.pl h < $(srcdir)\version > version.h
+version.mac: version version.pl
+	$(RUNPERL) $(srcdir)\version.pl mac < $(srcdir)\version > version.mac
+version.sed: version version.pl
+	$(RUNPERL) $(srcdir)\version.pl sed < $(srcdir)\version > version.sed
+version.mak: version version.pl
+	$(RUNPERL) $(srcdir)\version.pl make < $(srcdir)\version > version.mak
+nsis\version.nsh: version version.pl
+	$(RUNPERL) $(srcdir)\version.pl nsis < $(srcdir)\version > nsis\version.nsh
+
+# This source file is generated from the standard macros file
+# `standard.mac' by another Perl script. Again, it's part of the
+# standard distribution.
+macros\macros.c: macros\macros.pl asm\pptok.ph version.mac \
+	$(srcdir)\macros\*.mac $(srcdir)\output\*.mac
+	$(RUNPERL) $(srcdir)\macros\macros.pl version.mac \
+		$(srcdir)\macros\*.mac $(srcdir)\output\*.mac
+
+# These source files are generated from regs.dat by yet another
+# perl script.
+x86\regs.c: x86\regs.dat x86\regs.pl
+	$(RUNPERL) $(srcdir)\x86\regs.pl c \
+		$(srcdir)\x86\regs.dat > x86\regs.c
+x86\regflags.c: x86\regs.dat x86\regs.pl
+	$(RUNPERL) $(srcdir)\x86\regs.pl fc \
+		$(srcdir)\x86\regs.dat > x86\regflags.c
+x86\regdis.c: x86\regs.dat x86\regs.pl
+	$(RUNPERL) $(srcdir)\x86\regs.pl dc \
+		$(srcdir)\x86\regs.dat > x86\regdis.c
+x86\regdis.h: x86\regs.dat x86\regs.pl
+	$(RUNPERL) $(srcdir)\x86\regs.pl dh \
+		$(srcdir)\x86\regs.dat > x86\regdis.h
+x86\regvals.c: x86\regs.dat x86\regs.pl
+	$(RUNPERL) $(srcdir)\x86\regs.pl vc \
+		$(srcdir)\x86\regs.dat > x86\regvals.c
+x86\regs.h: x86\regs.dat x86\regs.pl
+	$(RUNPERL) $(srcdir)\x86\regs.pl h \
+		$(srcdir)\x86\regs.dat > x86\regs.h
+
+# Extract warnings from source code. Since this depends on
+# ALL the source files, this is only done on demand.
+RDSRC = $(RUNPERL) doc\rdsrc.pl -I$(srcdir)\ -I$(srcdir)\doc\
+
+HTMLAUX = doc\nasmdoc.css doc\nasmlogw.png
+
+html: doc\nasmdoc.css doc\nasmlogw.png
+	$(MKDIR) $(srcdir)\doc\html
+	$(MAKE) doc\html\nasmdoc0.html
+
+asm\warnings.c: asm\warnings.pl
+	$(RUNPERL) $(srcdir)\asm\warnings.pl c asm\warnings.c $(srcdir)
+
+include\warnings.h: asm\warnings.pl
+	$(RUNPERL) $(srcdir)\asm\warnings.pl h include\warnings.h $(srcdir)
+
+doc\warnings.src: asm\warnings.pl
+	$(RUNPERL) $(srcdir)\asm\warnings.pl doc doc\warnings.src $(srcdir)
+
+doc\version.src: version.pl version
+	$(RUNPERL) $(srcdir)\version.pl docsrc \
+		< $(srcdir)\version > doc\version.src
+
+doc\inslist.src: doc\inslist.pl $(srcdir)\x86\insns.dat
+	cd $(srcdir)\doc
+	$(RUNPERL) inslist.pl ..\x86\insns.dat
+	cd ..
+
+doc\html\nasmdoc0.html: doc\nasmdoc.src doc\inslist.src doc\changes.src doc\warnings.src doc\version.src doc\rdsrc.pl
+	$(RM_F) doc\html\*.html
+	$(RDSRC) -odoc\html html doc\nasmdoc.src
+	$(CP) $(HTMLAUX) doc\html
+	$(HHC) doc\nasm.hhp
+
+# Assembler token hash
+asm\tokhash.c: x86\insns.dat x86\insnsn.c asm\tokens.dat asm\tokhash.pl \
+	perllib\phash.ph
+	$(RUNPERL) $(srcdir)\asm\tokhash.pl c \
+		$(srcdir)\x86\insnsn.c $(srcdir)\x86\regs.dat \
+		$(srcdir)\asm\tokens.dat > asm\tokhash.c
+
+# Assembler token metadata
+asm\tokens.h: x86\insns.dat x86\insnsn.c asm\tokens.dat asm\tokhash.pl \
+	perllib\phash.ph
+	$(RUNPERL) $(srcdir)\asm\tokhash.pl h \
+		$(srcdir)\x86\insnsn.c $(srcdir)\x86\regs.dat \
+		$(srcdir)\asm\tokens.dat > asm\tokens.h
+
+# Preprocessor token hash
+asm\pptok.h: asm\pptok.dat asm\pptok.pl perllib\phash.ph
+	$(RUNPERL) $(srcdir)\asm\pptok.pl h \
+		$(srcdir)\asm\pptok.dat asm\pptok.h
+asm\pptok.c: asm\pptok.dat asm\pptok.pl perllib\phash.ph
+	$(RUNPERL) $(srcdir)\asm\pptok.pl c \
+		$(srcdir)\asm\pptok.dat asm\pptok.c
+asm\pptok.ph: asm\pptok.dat asm\pptok.pl perllib\phash.ph
+	$(RUNPERL) $(srcdir)\asm\pptok.pl ph \
+		$(srcdir)\asm\pptok.dat asm\pptok.ph
+
+# Directives hash
+asm\directiv.h: asm\directiv.dat nasmlib\perfhash.pl perllib\phash.ph
+	$(RUNPERL) $(srcdir)\nasmlib\perfhash.pl h \
+		$(srcdir)\asm\directiv.dat asm\directiv.h
+asm\directbl.c: asm\directiv.dat nasmlib\perfhash.pl perllib\phash.ph
+	$(RUNPERL) $(srcdir)\nasmlib\perfhash.pl c \
+		$(srcdir)\asm\directiv.dat asm\directbl.c
+
+#-- End Generated File Rules --#
+
+clean:
+	-del /f /s *.$(O)
+	-del /f /s *.pdb
+	-del /f /s *.res
+	-del /f /s *.s
+	-del /f /s *.i
+	-del /f $(PERLREQ)
+	-del /f /s *.dep
+	-del /f $(NASMLIB)
+	-del /f nasm$(X)
+	-del /f ndisasm$(X)
+	-rd /s /q doc\html
+	-del /f doc\nasm.chm
+
+#
+# Does this version of this file have external dependencies?  This definition
+# will be automatically updated by mkdep.pl as needed.
+#
+EXTERNAL_DEPENDENCIES = 1
+
+#
+# Generate dependency information for this Makefile only.
+# If this Makefile has external dependency information, then
+# the dependency information will remain external, so it doesn't
+# pollute the git logs.
+#
+msvc.dep: $(PERLREQ) tools\mkdep.pl
+	$(RUNPERL) tools\mkdep.pl -M makefile -- $(DEPDIRS)
+
+dep: msvc.dep
+
+# Include and/or generate msvc.dep as needed. This is too complex to
+# use the include-command feature, but we can open-code it here.
+MKDEP=0
+!IF $(EXTERNAL_DEPENDENCIES) == 1 && $(MKDEP) == 0
+!IF EXISTS(msvc.dep)
+!INCLUDE msvc.dep
+!ELSEIF [$(MAKE) /c MKDEP=1 /f makefile msvc.dep] == 0
+!INCLUDE msvc.dep
+!ELSE
+!ERROR Unable to rebuild dependencies file msvc.dep
+!ENDIF
+!ENDIF
+
+#-- Magic hints to mkdep.pl --#
+# @object-ending: ".$(O)"
+# @path-separator: "\"
+# @exclude: "config\msvc.h"
+# @external: "msvc.dep"
+# @selfrule: "1"
+#-- Everything below is generated by mkdep.pl - do not edit --#
