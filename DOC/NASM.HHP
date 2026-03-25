@@ -1,0 +1,14 @@
+[OPTIONS]
+Compiled file=nasm.chm
+Contents file=nasm.hhc
+Default Window=DefaultWindow
+Default topic=html\nasmdoc0.html
+Title=nasm
+
+[WINDOWS]
+DefaultWindow=,"nasm.hhc",,"html\nasmdoc0.html",,,"Next",,"Previous",0x2120,,0x200e,,,,,,,,0
+
+[FILES]
+html\nasmdoci.html
+html\nasmdoc.css
+html\nasmlogw.png
